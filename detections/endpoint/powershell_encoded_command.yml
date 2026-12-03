@@ -1,0 +1,16 @@
+id: 45033bb1-5fbc-4885-b782-b202ebbc1b54
+name: PowerShell Encoded Command
+description: >-
+  PowerShell started with an encoded command line (-enc / -EncodedCommand),
+  often used to hide the script an attacker runs.
+status: production
+severity: medium
+mitre_attack: [T1059.001, T1027]
+data_source: Sysmon process creation (Event ID 1)
+search: |-
+  index=sysmon sourcetype=XmlWinEventLog source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 OriginalFileName="PowerShell.EXE"
+  | regex CommandLine="(?i)\s-e(c|nc|ncodedcommand)?\s"
+  | stats count, values(CommandLine) as command_lines by dest, User, ParentImage
+schedule: {cron: "*/10 * * * *", earliest: "-10m", latest: now}
+throttle: {window: 1h, fields: [dest, User]}
+alert: {fields: [dest, User, ParentImage, command_lines]}

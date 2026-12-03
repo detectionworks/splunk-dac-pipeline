@@ -1,0 +1,16 @@
+id: c6d11394-2570-4e81-9b4c-e26d8e4b6f74
+name: LSASS Memory Access
+description: >-
+  A process opened LSASS with access rights commonly used to read credentials
+  from memory. Exclude your EDR and backup agents by SourceImage.
+status: production
+severity: high
+mitre_attack: [T1003.001]
+data_source: Sysmon process access (Event ID 10)
+search: |-
+  index=sysmon sourcetype=XmlWinEventLog source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 TargetImage="C:\\Windows\\System32\\lsass.exe"
+  GrantedAccess IN ("0x1010", "0x1410", "0x1438", "0x143a", "0x1fffff")
+  | stats count by dest, SourceImage, GrantedAccess
+schedule: {cron: "*/5 * * * *", earliest: "-5m", latest: now}
+throttle: {window: 1h, fields: [dest, SourceImage]}
+alert: {fields: [dest, SourceImage, GrantedAccess, count]}

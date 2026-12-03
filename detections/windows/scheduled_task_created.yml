@@ -1,0 +1,15 @@
+id: 21b8c4a4-91a2-4b69-8c77-cf97d9e4a4e0
+name: Scheduled Task Created
+description: >-
+  A scheduled task was registered on a host. Useful for persistence hunting;
+  expect noise from software deployment tools, so tune with an allowlist.
+status: experimental
+severity: low
+mitre_attack: [T1053.005]
+data_source: Windows Security event log (4698)
+search: |-
+  index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4698
+  | stats count by dest, src_user, Task_Name
+schedule: {cron: "0 * * * *", earliest: "-1h", latest: now}
+throttle: {window: 24h, fields: [dest, Task_Name]}
+alert: {fields: [dest, src_user, Task_Name]}

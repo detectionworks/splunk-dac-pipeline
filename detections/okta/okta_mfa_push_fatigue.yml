@@ -1,0 +1,18 @@
+id: ab4e9b60-0e5f-4db1-a1ec-32d630e18efc
+name: Okta MFA Push Fatigue
+description: >-
+  A user received many Okta Verify push requests in a short window, or denied
+  several, which suggests an attacker with the password is spamming MFA prompts.
+status: production
+severity: high
+mitre_attack: [T1621]
+data_source: Okta System Log
+search: |-
+  index=okta sourcetype=OktaIM2:log eventType IN (system.push.send_factor_verify_push, user.mfa.okta_verify.deny_push)
+  | eval denied=if(eventType="user.mfa.okta_verify.deny_push", 1, 0)
+  | stats count as pushes, sum(denied) as denials, values(client.ipAddress) as src_ips by actor.alternateId
+  | where pushes >= 5 OR denials >= 2
+  | rename actor.alternateId as user
+schedule: {cron: "*/10 * * * *", earliest: "-15m", latest: now}
+throttle: {window: 1h, fields: [user]}
+alert: {fields: [user, pushes, denials, src_ips]}

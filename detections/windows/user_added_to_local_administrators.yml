@@ -1,0 +1,15 @@
+id: 50917387-a652-48ab-a141-7435fd15942c
+name: User Added To Local Administrators
+description: >-
+  An account was added to a local Administrators group. Common after initial
+  access to keep privileged access on a host.
+status: production
+severity: medium
+mitre_attack: [T1098, T1136.001]
+data_source: Windows Security event log (4732)
+search: |-
+  index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4732 Group_Name=Administrators
+  | stats count by dest, src_user, user, Group_Name
+schedule: {cron: "*/10 * * * *", earliest: "-10m", latest: now}
+throttle: {window: 24h, fields: [dest, user]}
+alert: {fields: [dest, src_user, user, Group_Name]}

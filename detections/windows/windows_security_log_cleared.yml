@@ -1,0 +1,15 @@
+id: 098969bc-43db-485d-839a-fc2226b5991d
+name: Windows Security Log Cleared
+description: >-
+  The Windows Security event log was cleared. Attackers clear logs to remove
+  evidence; legitimate clears are rare and should be change-controlled.
+status: production
+severity: high
+mitre_attack: [T1070.001]
+data_source: Windows Security event log (1102)
+search: |-
+  index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=1102
+  | stats count, max(_time) as last_seen by dest, src_user
+schedule: {cron: "*/5 * * * *", earliest: "-5m", latest: now}
+throttle: {window: 1h, fields: [dest]}
+alert: {fields: [dest, src_user, count, last_seen]}

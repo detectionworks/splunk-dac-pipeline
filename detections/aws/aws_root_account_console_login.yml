@@ -1,0 +1,15 @@
+id: 28ae247e-a6c5-4adf-8011-31b33b67a89a
+name: AWS Root Account Console Login
+description: >-
+  Someone signed in to the AWS console as the root user. Root should be locked
+  away and used only for the few tasks that need it.
+status: production
+severity: high
+mitre_attack: [T1078.004]
+data_source: AWS CloudTrail
+search: |-
+  index=aws sourcetype=aws:cloudtrail eventName=ConsoleLogin userIdentity.type=Root
+  | stats count, values(responseElements.ConsoleLogin) as result by recipientAccountId, sourceIPAddress
+schedule: {cron: "*/5 * * * *", earliest: "-5m", latest: now}
+throttle: {window: 1h, fields: [recipientAccountId, sourceIPAddress]}
+alert: {fields: [recipientAccountId, sourceIPAddress, result]}

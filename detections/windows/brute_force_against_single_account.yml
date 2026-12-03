@@ -1,0 +1,16 @@
+id: 86699eca-d4d4-4897-ab1b-61b4f49615d4
+name: Brute Force Against Single Account
+description: >-
+  A single source fails to log on to one account many times in a short window,
+  which suggests password guessing against that account.
+status: production
+severity: medium
+mitre_attack: [T1110.001]
+data_source: Windows Security event log (4625)
+search: |-
+  index=wineventlog sourcetype=XmlWinEventLog source="XmlWinEventLog:Security" EventCode=4625
+  | stats count, values(Logon_Type) as logon_types, min(_time) as first_seen, max(_time) as last_seen by user, src
+  | where count >= 20
+schedule: {cron: "*/15 * * * *", earliest: "-15m", latest: now}
+throttle: {window: 1h, fields: [user, src]}
+alert: {fields: [user, src, count, logon_types, first_seen, last_seen]}

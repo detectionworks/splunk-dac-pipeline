@@ -1,0 +1,15 @@
+id: 90be3537-81cf-4482-b6eb-e6eb9028df4e
+name: AWS CloudTrail Logging Disabled
+description: >-
+  A CloudTrail trail was stopped, deleted or changed. Turning off logging is a
+  common step before other actions in a compromised account.
+status: production
+severity: critical
+mitre_attack: [T1562.008]
+data_source: AWS CloudTrail
+search: |-
+  index=aws sourcetype=aws:cloudtrail eventSource=cloudtrail.amazonaws.com eventName IN (StopLogging, DeleteTrail, UpdateTrail, PutEventSelectors)
+  | stats count, values(eventName) as actions by recipientAccountId, awsRegion, userIdentity.arn, sourceIPAddress
+schedule: {cron: "*/5 * * * *", earliest: "-5m", latest: now}
+throttle: {window: 1h, fields: [recipientAccountId, userIdentity.arn]}
+alert: {fields: [recipientAccountId, awsRegion, userIdentity.arn, sourceIPAddress, actions]}

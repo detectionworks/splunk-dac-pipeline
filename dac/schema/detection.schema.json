@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Splunk detection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "status", "severity", "mitre_attack", "search", "schedule", "throttle", "alert"],
+  "properties": {
+    "id": {
+      "description": "Stable UUID. Never change it: deployment uses the name, reviews and metrics use the id.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "name": {"type": "string", "minLength": 5, "maxLength": 100},
+    "description": {"type": "string", "minLength": 20},
+    "status": {"enum": ["experimental", "production", "deprecated"]},
+    "severity": {"enum": ["informational", "low", "medium", "high", "critical"]},
+    "mitre_attack": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"}
+    },
+    "data_source": {"type": "string"},
+    "references": {"type": "array", "items": {"type": "string", "format": "uri"}},
+    "search": {"type": "string", "minLength": 10},
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cron", "earliest", "latest"],
+      "properties": {
+        "cron": {"type": "string", "pattern": "^([0-9*/,-]+\\s+){4}[0-9*/,-]+$"},
+        "earliest": {"type": "string", "pattern": "^(now|-[0-9]+[smhdw](@[smhdw])?|@[smhdw])$"},
+        "latest": {"type": "string", "pattern": "^(now|-[0-9]+[smhdw](@[smhdw])?|@[smhdw])$"}
+      }
+    },
+    "throttle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window", "fields"],
+      "properties": {
+        "window": {"type": "string", "pattern": "^[0-9]+[smhd]$"},
+        "fields": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "alert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    }
+  }
+}

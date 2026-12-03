@@ -1,0 +1,18 @@
+id: 37503134-3217-4629-99ec-c6a2bc099890
+name: Office Application Spawning Shell
+description: >-
+  A Microsoft Office application started a command shell or script host, a
+  common sign of a malicious document. Uses the Endpoint data model.
+status: production
+severity: high
+mitre_attack: [T1566.001, T1059]
+data_source: Endpoint data model (Processes)
+search: |-
+  | tstats summariesonly=true count from datamodel=Endpoint.Processes
+      where Processes.parent_process_name IN ("winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe")
+      Processes.process_name IN ("cmd.exe", "powershell.exe", "wscript.exe", "cscript.exe", "mshta.exe")
+      by Processes.dest Processes.user Processes.parent_process_name Processes.process_name Processes.process
+  | rename Processes.* as *
+schedule: {cron: "*/10 * * * *", earliest: "-10m", latest: now}
+throttle: {window: 1h, fields: [dest, user]}
+alert: {fields: [dest, user, parent_process_name, process_name, process]}

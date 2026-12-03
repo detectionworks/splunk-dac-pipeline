@@ -19,8 +19,8 @@ flowchart LR
 | Done | YAML detection format with a JSON Schema |
 | Done | SPL guardrail checks (`validate.py`), GitHub annotations on pull requests |
 | Done | 11 example detections (Windows, Sysmon, Endpoint data model, AWS CloudTrail, Okta) |
-| Next | `deploy.py`: compile YAML to saved searches, dry-run diff, idempotent apply via REST |
-| Later | Replay tests: synthetic attack events run against a containerised Splunk |
+| Done | `deploy.py`: compile YAML to saved searches, dry-run diff, idempotent apply via the REST API |
+| Next | Replay tests: synthetic attack events run against a containerised Splunk |
 
 ## Quick start
 
@@ -38,6 +38,41 @@ detections/windows/brute_force_against_single_account.yml: error SPL001 search h
 detections/windows/brute_force_against_single_account.yml: error ALERT001 alert field 'src' does not appear in the search
 1 file, 2 errors, 0 warnings
 ```
+
+## Deploying
+
+`deploy.py` turns each detection into a saved search named `DaC - <name>` and shows what it would change. Nothing changes until you add `--apply`.
+
+```bash
+export SPLUNK_TOKEN=...                       # or SPLUNK_USERNAME and SPLUNK_PASSWORD
+uv run python scripts/deploy.py --url https://splunk.example.com:8089 --app search
+uv run python scripts/deploy.py --url https://splunk.example.com:8089 --app search --apply
+```
+
+Example dry run, where someone had edited one detection's schedule and throttle in the UI:
+
+```
++ create DaC - AWS CloudTrail Logging Disabled
++ create DaC - AWS Root Account Console Login
+~ update DaC - Brute Force Against Single Account
+    cron_schedule: '*/30 * * * *' -> '*/15 * * * *'
+    alert.suppress.period: '4h' -> '1h'
++ create DaC - LSASS Memory Access
+...
+Plan: 9 to create, 1 to update, 0 to delete, 1 unchanged.
+Dry run: nothing changed. Re-run with --apply to make these changes.
+```
+
+How it behaves:
+
+- **Validation first.** If any detection has an error, nothing is sent to Splunk.
+- **Idempotent.** Only settings that differ are sent; a second run reports everything unchanged.
+- **Leaves your additions alone.** It compares only the settings it manages (search, schedule, severity, throttling, description). Alert actions the SOC adds in the UI, such as email or notable events, are kept.
+- **Careful deletes.** `--prune` removes saved searches whose detection was deleted from the repo, but only ones this pipeline created (marked in their description), never a hand-made search that happens to share the prefix.
+- **Deprecated detections** are deployed disabled.
+- **Credentials only from environment variables**, never command-line arguments. `--insecure` skips TLS checks for lab instances with self-signed certificates.
+
+Each saved search alerts once per result when the search returns anything, with Splunk's suppression set from the detection's `throttle`. Severity maps to Splunk's `alert.severity` (informational 2, low 3, medium 4, high 5, critical 6).
 
 ## A detection
 
@@ -95,7 +130,10 @@ Splunk's [security_content](https://github.com/splunk/security_content) and its 
 detections/          one YAML file per detection, grouped by platform
 dac/spl_lint.py      SPL guardrail checks
 dac/detection.py     schema, alert-field and repo-wide checks
-dac/cli.py           the validate command
-scripts/validate.py  entry point used by CI
+dac/compile.py       detection -> saved-search settings
+dac/deploy.py        plan (create / update / delete) and apply
+dac/splunk_client.py Splunk REST client (standard library only)
+dac/cli.py           the validate and deploy commands
+scripts/             entry points: validate.py (used by CI) and deploy.py
 tests/               pytest suite
 ```

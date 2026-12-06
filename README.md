@@ -137,3 +137,7 @@ dac/cli.py           the validate and deploy commands
 scripts/             entry points: validate.py (used by CI) and deploy.py
 tests/               pytest suite
 ```
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
